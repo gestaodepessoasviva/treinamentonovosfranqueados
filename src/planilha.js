@@ -58,7 +58,7 @@ export function montarTurma(t, calendario, prazos) {
     tema: a['Tema*'], professor: a['Professor(a)'] || '', horario: a['Horário'] || '14h', link: a['Link do Meet'] || '',
   }))
   const regras = {}
-  prazos.forEach(p => { if (p['ID da aula']) regras[p['Entrega*']] = { aula: String(p['ID da aula']), momento: p['Momento'] || 'depois' } })
+  prazos.forEach(p => { if (p['ID da aula'] || p['Prazo manual']) regras[p['Entrega*']] = { aula: String(p['ID da aula'] || ''), momento: p['Momento'] || 'depois', data: String(p['Prazo manual'] || '').slice(0, 10) } })
   return {
     codigo: t['Código da turma*'], nome: t['Nome da turma*'], cronograma: t['Cronograma (cidade)'] || '',
     inicio: t['Data de início*'] || '', fim: t['Data de fim*'] || '', aulas, regras,

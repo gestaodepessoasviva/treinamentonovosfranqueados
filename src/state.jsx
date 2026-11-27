@@ -56,6 +56,8 @@ export function prazoInfo(nome, turma) {
   const regra = turma?.regras?.[nome]
   const aulas = aulasOrdenadas(turma)
   const i = regra ? aulas.findIndex(a => a.id === regra.aula) : -1
+  // Data definida à mão pela equipe (painel admin) vale acima da regra da aula.
+  if (regra?.data) return { data: regra.data, aula: i >= 0 ? aulas[i] : null, regra: 'data definida pela equipe', manual: true }
   if (i < 0) return { data: ENTREGAS.find(e => e.nome === nome).prazo, provisorio: !aulas.length, regra: 'até o fim do mês' }
   const aula = aulas[i]
   if (regra.momento === 'antes') return { data: aula.data, aula, regra: 'até a aula ao vivo' }
@@ -407,7 +409,7 @@ export function AppProvider({ children }) {
     adminSalvarRegra: (codigo, nome, regra) => set(p => ({ turmas: p.turmas.map(t => {
       if (t.codigo !== codigo) return t
       const regras = { ...(t.regras || {}) }
-      if (regra?.aula) regras[nome] = regra
+      if (regra?.aula || regra?.data) regras[nome] = regra
       else delete regras[nome]
       return { ...t, regras }
     }) })),
@@ -593,7 +595,7 @@ export function AppProvider({ children }) {
       return gravar(() => chamar('salvarAula', { codigoTurma, aula: { ...aula, id: aula.id.startsWith('au-') ? '' : aula.id } }), 'Calendário atualizado')
     },
     adminExcluirAula: (codigo, id) => comAviso(() => chamar('excluirAula', { id }), 'Data excluída do calendário'),
-    adminSalvarRegra: (codigoTurma, entrega, regra) => comAviso(() => chamar('salvarPrazo', { codigoTurma, entrega, aulaId: regra?.aula || '', momento: regra?.momento || 'depois' })),
+    adminSalvarRegra: (codigoTurma, entrega, regra) => comAviso(() => chamar('salvarPrazo', { codigoTurma, entrega, aulaId: regra?.aula || '', momento: regra?.momento || 'depois', data: regra?.data || '' })),
     adminExcluirFranqueado: async email => {
       const f = s.franqueados.find(x => x.id === email)
       const erro = await gravar(() => chamar('excluirFranqueado', { email }), `Cadastro de ${f?.nome || 'franqueado'} excluído`)

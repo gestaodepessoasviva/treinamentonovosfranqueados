@@ -21,7 +21,7 @@ const ABAS = {
   'Turmas': ['Código da turma*', 'Nome da turma*', 'Cronograma (cidade)', 'Data de início*', 'Data de fim*'],
   'Franqueados': ['E-mail*', 'Nome completo*', 'Cidade', 'UF', 'WhatsApp', 'Código da turma*', 'Perfil*', 'Ativo*', 'Nome no Academy', 'Login do Moodle'],
   'Calendário': ['ID', 'Código da turma*', 'Tipo*', 'Data*', 'Até', 'Nº da aula', 'Tema*', 'Professor(a)', 'Horário', 'Link do Meet'],
-  'Prazos das entregas': ['Código da turma*', 'Entrega*', 'ID da aula', 'Momento'],
+  'Prazos das entregas': ['Código da turma*', 'Entrega*', 'ID da aula', 'Momento', 'Prazo manual'],
   'Aulas ao vivo': ['E-mail*', 'Nº da aula*', 'Data da aula*', 'Participação*', 'ID', 'Origem', 'Lançado por', 'Lançado em'],
   'Disciplinas Academy': ['E-mail*', 'Disciplina*', 'Trilha', 'Etapa*', 'Data de conclusão*', 'Prazo*', 'ID', 'Origem', 'Lançado por', 'Lançado em'],
   'Avaliações': ['E-mail*', 'Tipo*', 'Período (1 a 3)', 'Data*', 'Resultado*', 'Tentativa (1 ou 2)', 'ID', 'Origem', 'Lançado por', 'Lançado em'],
@@ -355,8 +355,9 @@ function aulaDoArquivo(nome, aulas) {
 // Acha a aula pela primeira data escrita no texto (2026-11-12, 12/11/2026, 12/11, 12-11, 12.11).
 function aulaDaData(texto, aulas) {
   const n = String(texto)
-  let m = n.match(/(\d{4})-(\d{2})-(\d{2})/)
-  if (m) return aulas.find(a => iso(a['Data*']) === `${m[1]}-${m[2]}-${m[3]}`)
+  // Ano na frente: 2026-11-12 ou 2026/11/12 (formato do relatório do Meet)
+  let m = n.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)
+  if (m) return aulas.find(a => iso(a['Data*']) === `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`)
   m = n.match(/(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?/)
   if (!m) return null
   const dd = m[1].padStart(2, '0'), mm = m[2].padStart(2, '0')
@@ -387,10 +388,18 @@ function aulaPelasDatas(linhas, aulas) {
 
 // Reconhece a pessoa pelo e-mail; se não houver, pelo nome (inteiro numa célula ou nome + sobrenome em células vizinhas).
 // Telefones e salas do Meet não batem com ninguém e são ignorados.
+// Convidados que não entraram aparecem no relatório sem duração e sem horário de entrada: não contam.
 function pessoasDaLista(linhas, porEmail, porNome) {
   const achados = new Set()
+  let colDur = -1, colEnt = -1
   linhas.forEach(l => {
     const cel = l.map(c => (c instanceof Date ? '' : String(c).trim()))
+    // Cabeçalho do relatório: guarda onde ficam Duração e Horário de entrada.
+    const dur = cel.findIndex(t => /^(dura[çc][ãa]o|duration)$/i.test(t))
+    const ent = cel.findIndex(t => /hor[áa]rio de entrada|time joined|join time/i.test(t))
+    if (dur >= 0 || ent >= 0) { colDur = dur; colEnt = ent; return }
+    const vazio = i => i < 0 || (!String(l[i] ?? '').trim() && !(l[i] instanceof Date))
+    if ((colDur >= 0 || colEnt >= 0) && vazio(colDur) && vazio(colEnt)) return
     let achou = false
     cel.forEach(t => {
       const email = (t.match(/[\w.+-]+@[\w-]+\.[\w.-]+/) || [])[0]
@@ -719,9 +728,9 @@ const ACOES_ADMIN = {
     delete CACHE['Prazos das entregas']
     return ler('Calendário').map(limpo)
   },
-  salvarPrazo: (u, { codigoTurma, entrega, aulaId, momento }) => {
+  salvarPrazo: (u, { codigoTurma, entrega, aulaId, momento, data }) => {
     const atual = ler('Prazos das entregas').find(p => p['Código da turma*'] === codigoTurma && p['Entrega*'] === entrega)
-    const linha = { 'Código da turma*': codigoTurma, 'Entrega*': entrega, 'ID da aula': aulaId || '', 'Momento': momento || 'depois' }
+    const linha = { 'Código da turma*': codigoTurma, 'Entrega*': entrega, 'ID da aula': aulaId || '', 'Momento': momento || 'depois', 'Prazo manual': data || '' }
     if (atual) atualizar('Prazos das entregas', atual._linha, linha)
     else inserir('Prazos das entregas', linha)
     return ler('Prazos das entregas').map(limpo)

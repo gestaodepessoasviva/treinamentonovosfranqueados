@@ -84,7 +84,7 @@ function Prazos({ turma }) {
     <section className="card">
       <div className="tabela">
         <table className="prazos">
-          <thead><tr><th>Entrega</th><th>Aula ligada</th><th>Quando</th><th>Prazo</th></tr></thead>
+          <thead><tr><th>Entrega</th><th>Aula ligada</th><th>Quando</th><th>Prazo (dá para editar)</th></tr></thead>
           <tbody>
             {ENTREGAS.map(e => {
               const r = regras[e.nome]
@@ -94,7 +94,7 @@ function Prazos({ turma }) {
                 <tr key={e.nome}>
                   <td>{e.nome}</td>
                   <td>
-                    <select aria-label={`Aula ligada a ${e.nome}`} value={ligada?.aula || ''} onChange={ev => adminSalvarRegra(turma.codigo, e.nome, { aula: ev.target.value, momento: ligada?.momento || 'depois' })}>
+                    <select aria-label={`Aula ligada a ${e.nome}`} value={ligada?.aula || ''} onChange={ev => adminSalvarRegra(turma.codigo, e.nome, { aula: ev.target.value, momento: ligada?.momento || 'depois', data: '' })}>
                       <option value="">Sem aula</option>
                       {aulas.map(a => <option key={a.id} value={a.id}>{a.numero ? `#${a.numero} ` : ''}{a.tema} · {curta(a.data)}</option>)}
                     </select>
@@ -110,14 +110,18 @@ function Prazos({ turma }) {
                       )
                       : <span className="mut sm">fim do mês</span>}
                   </td>
-                  <td><b>{curta(p.data)}</b></td>
+                  <td className="prazo-ed">
+                    <input type="date" aria-label={`Prazo de ${e.nome}`} className={p.manual ? 'manual' : ''} value={p.data || ''}
+                      onChange={ev => ev.target.value && adminSalvarRegra(turma.codigo, e.nome, { aula: r?.aula || '', momento: r?.momento || 'depois', data: ev.target.value })} />
+                    {p.manual && <button className="lk inline" onClick={() => adminSalvarRegra(turma.codigo, e.nome, { aula: r?.aula || '', momento: r?.momento || 'depois', data: '' })}>usar a regra da aula</button>}
+                  </td>
                 </tr>
               )
             })}
           </tbody>
         </table>
       </div>
-      <p className="mut sm">"Antes" = até o dia da aula · "Depois" = até a próxima aula. As mudanças valem na hora.</p>
+      <p className="mut sm">"Antes" = até o dia da aula · "Depois" = até a próxima aula. Para uma data diferente, mude direto na coluna Prazo (fica destacada e vale acima da regra da aula). As mudanças valem na hora.</p>
     </section>
   )
 }
