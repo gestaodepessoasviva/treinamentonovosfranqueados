@@ -1,7 +1,7 @@
 // Ligação da plataforma com a planilha (Apps Script publicado como App da Web).
 // A planilha guarda os fatos (presenças, trilhas, avaliações, entregas, extras, ajustes, conquistas, trocas);
 // aqui eles viram pontos, extrato e o mapa da jornada, no mesmo formato que as telas já usam.
-import { CONQUISTAS, ENTREGAS, ETAPAS, EXTRAS, FATOR_ATRASO, NIVEIS, REGRAS } from './data'
+import { CONQUISTAS, ENTREGAS, ETAPAS, EXTRAS, FATOR_ATRASO, NIVEIS, REGRAS, linkWeb } from './data'
 
 // Endereço do serviço. Não é segredo: sem login válido o serviço não entrega nada.
 const PADRAO = 'https://script.google.com/macros/s/AKfycbwDZvtmz0ACZmdlGtntZ18vxq0LUgvGJpo-z-vde8J-mScBrT2CsMr4peuB9GvugYLe/exec'
@@ -55,7 +55,7 @@ const sim = v => String(v || '').trim().toLowerCase() === 'sim'
 export function montarTurma(t, calendario, prazos) {
   const aulas = calendario.map(a => ({
     id: String(a['ID']), tipo: a['Tipo*'] || 'aula', data: a['Data*'], fim: a['Até'] || '', numero: a['Nº da aula'] === '' ? '' : Number(a['Nº da aula']),
-    tema: a['Tema*'], professor: a['Professor(a)'] || '', horario: a['Horário'] || '14h', link: a['Link do Meet'] || '',
+    tema: a['Tema*'], professor: a['Professor(a)'] || '', horario: a['Horário'] || '14h', link: linkWeb(a['Link do Meet']),
   }))
   const regras = {}
   prazos.forEach(p => { if (p['ID da aula'] || p['Prazo manual']) regras[p['Entrega*']] = { aula: String(p['ID da aula'] || ''), momento: p['Momento'] || 'depois', data: String(p['Prazo manual'] || '').slice(0, 10) } })

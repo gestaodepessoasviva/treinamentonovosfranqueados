@@ -241,3 +241,10 @@ export const ETAPAS = [
 
 
 export const fmt = n => n.toLocaleString('pt-BR')
+
+// Link colado sem "https://" (ex.: meet.google.com/abc-defg-hij) vira endereço completo;
+// sem isso o navegador abre uma página da própria plataforma em vez do Meet.
+export const linkWeb = l => {
+  const t = String(l || '').trim()
+  return !t ? '' : /^https?:\/\//i.test(t) ? t : 'https://' + t.replace(/^\/+/, '')
+}

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { ADMIN, BENEFICIOS, CONQUISTAS, ENTREGAS, ETAPAS, EXTRAS, EXTRATO, FATOR_ATRASO, FRANQUEADOS, NIVEIS, NOTIFICACOES, REGRAS, TURMAS } from './data'
+import { ADMIN, BENEFICIOS, CONQUISTAS, ENTREGAS, ETAPAS, EXTRAS, EXTRATO, FATOR_ATRASO, FRANQUEADOS, NIVEIS, NOTIFICACOES, REGRAS, TURMAS, linkWeb } from './data'
 import { chamar, fatoDoLancamento, lerSessao, limparSessao, marcarAvisosVistos, MODO_DEMO, montarBeneficio, montarFranqueado, montarTurma, salvarSessao } from './planilha'
 
 export const nivelDe = pontos => NIVEIS.reduce((a, n, i) => (pontos >= n.min ? i : a), 0)
@@ -592,7 +592,7 @@ export function AppProvider({ children }) {
     adminSalvarAula: (codigoTurma, aula) => {
       if (!aula.data) return 'Informe a data.'
       if (!String(aula.tema || '').trim()) return 'Informe o nome da aula.'
-      return gravar(() => chamar('salvarAula', { codigoTurma, aula: { ...aula, id: aula.id.startsWith('au-') ? '' : aula.id } }), 'Calendário atualizado')
+      return gravar(() => chamar('salvarAula', { codigoTurma, aula: { ...aula, link: linkWeb(aula.link), id: aula.id.startsWith('au-') ? '' : aula.id } }), 'Calendário atualizado')
     },
     adminExcluirAula: (codigo, id) => comAviso(() => chamar('excluirAula', { id }), 'Data excluída do calendário'),
     adminSalvarRegra: (codigoTurma, entrega, regra) => comAviso(() => chamar('salvarPrazo', { codigoTurma, entrega, aulaId: regra?.aula || '', momento: regra?.momento || 'depois', data: regra?.data || '' })),
