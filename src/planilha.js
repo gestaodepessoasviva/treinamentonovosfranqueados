@@ -220,6 +220,7 @@ export function marcarAvisosVistos(f) {
 // Cada ação da aba "Lançar pontos" vira um fato numa aba da planilha.
 export function fatoDoLancamento(acao, aula, hoje) {
   const [tipoChave, resto] = [acao.chave.slice(0, 1), acao.chave.slice(2)]
+  if (tipoChave === 'o') return { tipo: 'ajuste', dados: { 'Pontos (+ ou -)*': acao.valor, 'Motivo*': acao.texto + (aula ? ` (Aula ao vivo #${aula.numero} · ${aula.tema})` : ''), 'Data*': hoje } }
   if (tipoChave === 'e') return { tipo: 'entrega', dados: { 'Entrega*': acao.entrega, 'Data de conclusão*': hoje, 'Validada no Sults?*': 'Sim', 'Situação*': acao.situacao } }
   if (tipoChave === 'x') return { tipo: 'extra', dados: { 'Ação extra*': acao.extra, 'Data*': hoje, 'Observação': aula ? `Aula #${aula.numero}` : '' } }
   switch (resto) {

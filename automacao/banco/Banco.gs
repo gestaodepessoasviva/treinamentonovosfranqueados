@@ -24,7 +24,7 @@ const ABAS = {
   'Prazos das entregas': ['Código da turma*', 'Entrega*', 'ID da aula', 'Momento', 'Prazo manual'],
   'Aulas ao vivo': ['E-mail*', 'Nº da aula*', 'Data da aula*', 'Participação*', 'ID', 'Origem', 'Lançado por', 'Lançado em'],
   'Disciplinas Academy': ['E-mail*', 'Disciplina*', 'Trilha', 'Etapa*', 'Data de conclusão*', 'Prazo*', 'ID', 'Origem', 'Lançado por', 'Lançado em'],
-  'Avaliações': ['E-mail*', 'Tipo*', 'Período (1 a 3)', 'Data*', 'Resultado*', 'Tentativa (1 ou 2)', 'ID', 'Origem', 'Lançado por', 'Lançado em'],
+  'Avaliações': ['E-mail*', 'Tipo*', 'Período (1 a 3)', 'Data*', 'Resultado*', 'Tentativa (1 ou 2)', 'ID', 'Origem', 'Lançado por', 'Lançado em', 'Nº da aula'],
   'Entregas implantação': ['E-mail*', 'Entrega*', 'Data de conclusão*', 'Validada no Sults?*', 'Situação*', 'ID', 'Origem', 'Lançado por', 'Lançado em'],
   'Extras': ['E-mail*', 'Ação extra*', 'Data*', 'Observação', 'ID', 'Origem', 'Lançado por', 'Lançado em'],
   'Ajustes de pontos': ['E-mail*', 'Pontos (+ ou -)*', 'Motivo*', 'Lançado por*', 'Data*', 'ID'],
@@ -157,6 +157,11 @@ function prepararPlanilha() {
   const colTrilha = da.getRange(1, 1, 1, da.getLastColumn()).getValues()[0].indexOf('Trilha') + 1
   if (colTrilha) da.getRange(2, colTrilha, da.getMaxRows() - 1, 1).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(CONFIG_ACADEMY_INICIAL.map(c => c[0]), true).setAllowInvalid(false).build())
+  // Lista suspensa do Tipo das avaliações: inclui a avaliação de cada aula (lançada pelo painel).
+  const av = ss.getSheetByName('Avaliações')
+  const colTipo = av.getRange(1, 1, 1, av.getLastColumn()).getValues()[0].indexOf('Tipo*') + 1
+  if (colTipo) av.getRange(2, colTipo, av.getMaxRows() - 1, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(['Avaliação da aula', 'Prova e banca do período', 'Projeto integrador'], true).setAllowInvalid(false).build())
   // IDs nas linhas que já existiam (para a plataforma conseguir desfazer um lançamento).
   ;['Aulas ao vivo', 'Disciplinas Academy', 'Avaliações', 'Entregas implantação', 'Extras', 'Ajustes de pontos', 'Conquistas', 'Atividades'].forEach(preencherIds)
   // Primeira carga: calendário, prazos e configuração das trilhas.

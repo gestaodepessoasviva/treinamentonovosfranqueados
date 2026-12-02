@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { fmt } from '../../data'
 import { ACOES, aulasOrdenadas, dataBR, nomeAula, useApp } from '../../state'
 
-const TIPOS = [['Programado', '📘 Ponto programado'], ['Extra', '🚀 Ponto extra']]
+const TIPOS = [['Programado', '📘 Programado'], ['Extra', '🚀 Extra'], ['Outro', '✏️ Outro valor']]
 
 // Escolha de um ou mais franqueados da turma: chips no campo + lista com caixas de marcar.
 function EscolherFranqueados({ pessoas, ids, setIds }) {
@@ -52,19 +52,23 @@ export default function Lancar() {
   const [tipo, setTipo] = useState('Programado')
   const [chave, setChave] = useState(ACOES.Programado[0].chave)
   const [aulaId, setAulaId] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const [valor, setValor] = useState('')
+  const outro = tipo === 'Outro'
 
   const turma = s.turmas.find(t => t.codigo === codigo)
   const pessoas = s.franqueados.filter(f => f.turma === codigo && f.ativo).sort((a, b) => a.nome.localeCompare(b.nome))
   const aulas = aulasOrdenadas(turma)
-  const acao = ACOES[tipo].find(a => a.chave === chave) || ACOES[tipo][0]
+  const acao = outro ? { valor: Number(valor) || 0 } : ACOES[tipo].find(a => a.chave === chave) || ACOES[tipo][0]
   const qtd = ids.filter(id => pessoas.some(f => f.id === id)).length
 
   const mudarTurma = c => { setCodigo(c); setIds([]); setAulaId('') }
-  const mudarTipo = t => { setTipo(t); setChave(ACOES[t][0].chave) }
+  const mudarTipo = t => { setTipo(t); if (ACOES[t]) setChave(ACOES[t][0].chave) }
   const lancar = async e => {
     e.preventDefault()
-    const erro = await adminLancarPontos({ ids: ids.filter(id => pessoas.some(f => f.id === id)), tipo, chave: acao.chave, aulaId, codigoTurma: codigo })
+    const erro = await adminLancarPontos({ ids: ids.filter(id => pessoas.some(f => f.id === id)), tipo, chave: acao.chave, aulaId, codigoTurma: codigo, avulso: { texto: motivo, valor } })
     if (erro) toast(erro)
+    else if (outro) { setMotivo(''); setValor('') }
   }
 
   // Últimos lançamentos feitos pela equipe, de todos os franqueados.
@@ -87,7 +91,7 @@ export default function Lancar() {
           </label>
           <div className="campo">
             <span className="rot" id="rot-tipo">Tipo de ponto</span>
-            <div className="seg2" role="radiogroup" aria-labelledby="rot-tipo">
+            <div className="seg2 tres" role="radiogroup" aria-labelledby="rot-tipo">
               {TIPOS.map(([k, nome]) => (
                 <button type="button" key={k} role="radio" aria-checked={tipo === k} className={tipo === k ? 'on' : ''} onClick={() => mudarTipo(k)}>{nome}</button>
               ))}
@@ -97,11 +101,18 @@ export default function Lancar() {
             <span className="rot">Franqueados <span className="mut sm">(um ou mais)</span></span>
             <EscolherFranqueados pessoas={pessoas} ids={ids} setIds={setIds} />
           </div>
-          <label>Ação
-            <select value={acao.chave} onChange={e => setChave(e.target.value)}>
-              {ACOES[tipo].map(a => <option key={a.chave} value={a.chave}>{a.texto} (+{a.valor})</option>)}
-            </select>
-          </label>
+          {outro ? (
+            <div className="lvalor">
+              <label>Motivo<input value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Ex.: participação no evento da rede" maxLength={120} /></label>
+              <label>Pontos<input type="number" step="1" value={valor} onChange={e => setValor(e.target.value)} placeholder="Ex.: 15" /></label>
+            </div>
+          ) : (
+            <label>Ação
+              <select value={acao.chave} onChange={e => setChave(e.target.value)}>
+                {ACOES[tipo].map(a => <option key={a.chave} value={a.chave}>{a.texto} (+{a.valor})</option>)}
+              </select>
+            </label>
+          )}
           <label>Vinculado à aula
             <select value={aulaId} onChange={e => setAulaId(e.target.value)}>
               <option value="">Não vincular a uma aula</option>
@@ -110,11 +121,12 @@ export default function Lancar() {
           </label>
         </div>
         <button className="go" type="submit" disabled={!qtd}>
-          {qtd ? `Lançar +${fmt(acao.valor)} para ${qtd} ${qtd === 1 ? 'franqueado' : 'franqueados'}` : 'Escolha os franqueados'}
+          {qtd ? `Lançar ${acao.valor > 0 ? '+' : ''}${fmt(acao.valor)} para ${qtd} ${qtd === 1 ? 'franqueado' : 'franqueados'}` : 'Escolha os franqueados'}
         </button>
         <p className="mut sm" style={{ marginTop: 10 }}>
           <b>Ponto programado:</b> aula ao vivo, avaliação da aula, disciplina do Academy, bônus de prazo, prova do período, projeto integrador e as 9 entregas (no prazo ou com atraso).<br />
           <b>Ponto extra:</b> trilhas da equipe, TNF, inauguração na data, primeiro fundo, caso real (máx. 3).<br />
+          <b>Outro valor:</b> qualquer ponto fora da lista. Escreva o motivo e os pontos (use − para tirar pontos). Vai para a aba Ajustes de pontos.<br />
           Quem já tem a entrega lançada ou chegou ao limite do extra é pulado automaticamente.
         </p>
       </form>
@@ -133,7 +145,7 @@ export default function Lancar() {
                     <td><button className="lk inline" onClick={() => adminAbrir(x.f.id)}>{x.f.nome}</button></td>
                     <td>{x.texto}</td>
                     <td className="mut">{x.aula ? x.aula.replace('Aula ao vivo ', '') : '—'}</td>
-                    <td><span className={`chip ${x.tipo === 'Extra' ? 'ce' : 'cr'}`}>{x.tipo === 'Extra' ? 'Extra' : 'Programado'}</span></td>
+                    <td><span className={`chip ${x.tipo === 'Extra' ? 'ce' : 'cr'}`}>{x.tipo === 'Extra' ? 'Extra' : x.tipo === 'Ajuste' || x.tipo === 'Outro' ? 'Outro valor' : 'Programado'}</span></td>
                     <td><b>{x.valor > 0 ? '+' : ''}{x.valor}</b></td>
                     <td><button className="mini nao" onClick={() => adminDesfazer(x.f.id, x.id)}>Desfazer</button></td>
                   </tr>

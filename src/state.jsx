@@ -81,6 +81,16 @@ export const foneBR = v => {
 }
 
 // Ações que a equipe lança na aba "Lançar pontos". Programado = roteiro do curso; extra = pontos extras.
+// Lançamento com valor livre (fora da lista): motivo escrito pela equipe e pontos (+ ou -).
+const sinal = v => (v > 0 ? '+' : '') + v
+function avulsoDe(av) {
+  const texto = String(av?.texto || '').trim()
+  const valor = Number(av?.valor)
+  if (!texto) return 'Escreva o motivo dos pontos.'
+  if (!Number.isInteger(valor) || valor === 0) return 'Informe os pontos (número inteiro, diferente de zero).'
+  return { chave: 'o:livre', texto, valor }
+}
+
 export const ACOES = {
   Programado: [
     ...REGRAS.map(r => ({ chave: 'r:' + r.id, texto: r.acao, valor: r.pontos })),
@@ -331,8 +341,9 @@ export function AppProvider({ children }) {
     },
     // Lança a mesma ação para um ou mais franqueados. Retorna mensagem de erro (string) ou nada.
     // Entregas já lançadas e extras no limite são pulados para quem já tem.
-    adminLancarPontos: ({ ids, tipo, chave, aulaId, codigoTurma }) => {
-      const acao = ACOES[tipo]?.find(a => a.chave === chave)
+    adminLancarPontos: ({ ids, tipo, chave, aulaId, codigoTurma, avulso }) => {
+      const acao = tipo === 'Outro' ? avulsoDe(avulso) : ACOES[tipo]?.find(a => a.chave === chave)
+      if (typeof acao === 'string') return acao
       if (!acao) return 'Escolha a ação.'
       if (!ids.length) return 'Escolha pelo menos um franqueado.'
       const turma = s.turmas.find(t => t.codigo === codigoTurma)
@@ -359,13 +370,13 @@ export function AppProvider({ children }) {
             return ids?.includes(aula.id) && ids.every(id => f.presencas.includes(id))
           })
         }
-        notificar(f, tipo === 'Extra' ? '🚀' : '⭐', `+${acao.valor} pontos: ${acao.texto}${nomeDaAula ? ` (${nomeDaAula})` : ''}`)
+        notificar(f, tipo === 'Extra' ? '🚀' : '⭐', `${sinal(acao.valor)} pontos: ${acao.texto}${nomeDaAula ? ` (${nomeDaAula})` : ''}`)
         feitos++
         return f
       }).filter(Boolean)
       set(p => ({ franqueados: p.franqueados.map(x => atualizados.find(f => f.id === x.id) || x) }))
       if (!feitos) return `Nada lançado: ${pulados.join(', ')} já ${pulados.length === 1 ? 'tem' : 'têm'} esse ponto.`
-      toast(`+${acao.valor} pontos para ${feitos} ${feitos === 1 ? 'franqueado' : 'franqueados'}${pulados.length ? ` (já tinham: ${pulados.join(', ')})` : ''}`)
+      toast(`${sinal(acao.valor)} pontos para ${feitos} ${feitos === 1 ? 'franqueado' : 'franqueados'}${pulados.length ? ` (já tinham: ${pulados.join(', ')})` : ''}`)
     },
     // Desfaz um lançamento da equipe: tira os pontos e reabre a entrega ou o extra ligado a ele.
     adminDesfazer: (fid, lancId) => {
@@ -560,8 +571,9 @@ export function AppProvider({ children }) {
       const atividade = s.franqueados.find(f => f.id === email)?.etapas[e]?.atividades[a]?.[0]
       return comAviso(() => chamar('marcarAtividade', { email, atividade, feita }), `${atividade}: ${feita ? 'concluída' : 'reaberta'}`)
     },
-    adminLancarPontos: async ({ ids, tipo, chave, aulaId, codigoTurma }) => {
-      const acao = ACOES[tipo]?.find(a => a.chave === chave)
+    adminLancarPontos: async ({ ids, tipo, chave, aulaId, codigoTurma, avulso }) => {
+      const acao = tipo === 'Outro' ? avulsoDe(avulso) : ACOES[tipo]?.find(a => a.chave === chave)
+      if (typeof acao === 'string') return acao
       if (!acao) return 'Escolha a ação.'
       if (!ids.length) return 'Escolha pelo menos um franqueado.'
       const aula = s.turmas.find(t => t.codigo === codigoTurma)?.aulas.find(a => a.id === aulaId)
@@ -578,7 +590,7 @@ export function AppProvider({ children }) {
       })
       if (!emails.length) return `Nada lançado: ${pulados.join(', ')} já ${pulados.length === 1 ? 'tem' : 'têm'} esse ponto.`
       return gravar(() => chamar('lancar', { emails, tipo: fato.tipo, dados: fato.dados }),
-        `+${acao.valor} pontos para ${emails.length} ${emails.length === 1 ? 'franqueado' : 'franqueados'}${pulados.length ? ` (já tinham: ${pulados.join(', ')})` : ''}`)
+        `${sinal(acao.valor)} pontos para ${emails.length} ${emails.length === 1 ? 'franqueado' : 'franqueados'}${pulados.length ? ` (já tinham: ${pulados.join(', ')})` : ''}`)
     },
     adminDesfazer: (email, id) => {
       const lanc = s.franqueados.find(f => f.id === email)?.extrato.find(x => x.id === id)
